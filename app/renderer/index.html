@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فاکتور ساز</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ ستون فرم ============ -->
+  <aside id="formPane">
+    <header class="pane-head">
+      <div class="brand">
+        <span class="brand-mark">فا</span>
+        <div>
+          <h1>فاکتور ساز</h1>
+          <p>اطلاعات را وارد کنید؛ پیش‌نمایش همان لحظه به‌روز می‌شود</p>
+        </div>
+      </div>
+    </header>
+
+    <div id="formScroll">
+
+      <details class="group" open>
+        <summary>سربرگ فروشنده</summary>
+        <div class="fields">
+          <label class="f"><span>عنوان فروشگاه</span><input id="f-title" type="text"></label>
+          <label class="f"><span>عنوان سند</span><input id="f-docTitle" type="text"></label>
+          <label class="f"><span>تلفن‌ها</span><input id="f-phones" type="text"></label>
+          <div class="f logo-f">
+            <span>لوگو</span>
+            <div class="logo-box">
+              <img id="logoPreview" alt="">
+              <div class="logo-actions">
+                <button id="btnLogo" type="button" class="btn ghost">انتخاب تصویر…</button>
+                <button id="btnLogoReset" type="button" class="btn ghost">پیش‌فرض</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary>اطلاعات فاکتور</summary>
+        <div class="fields two">
+          <label class="f"><span>سریال فاکتور</span><input id="f-serial" type="text" inputmode="numeric"></label>
+          <label class="f"><span>تاریخ</span>
+            <div class="date-row">
+              <input id="f-date" type="text" inputmode="numeric">
+              <button id="btnToday" type="button" class="btn ghost" title="امروز">امروز</button>
+            </div>
+          </label>
+          <label class="f"><span>کاربر ثبت‌کننده</span><input id="f-user" type="text"></label>
+          <label class="f"><span>کد حسابداری</span><input id="f-accountingCode" type="text" inputmode="numeric"></label>
+          <label class="f"><span>شماره درخواست/سفارش</span><input id="f-orderNo" type="text"></label>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary>اطلاعات خریدار</summary>
+        <div class="fields two">
+          <label class="f span2"><span>نام طرف حساب</span><input id="f-customerName" type="text"></label>
+          <label class="f"><span>تلفن همراه</span><input id="f-customerPhone" type="text" inputmode="tel"></label>
+          <label class="f"><span>کد مشتری</span><input id="f-customerCode" type="text" inputmode="numeric"></label>
+          <label class="f span2"><span>آدرس</span><input id="f-customerAddress" type="text"></label>
+          <label class="f"><span>کد ملی</span><input id="f-nationalId" type="text" inputmode="numeric"></label>
+          <label class="f"><span>گروه مشتری</span><input id="f-customerGroup" type="text"></label>
+          <label class="f"><span>نام معرف</span><input id="f-referrerName" type="text"></label>
+          <label class="f"><span>کارشناس / شعبه</span><input id="f-agent" type="text"></label>
+        </div>
+      </details>
+
+      <details class="group" open>
+        <summary>اقلام فاکتور</summary>
+        <div id="itemsEditor"></div>
+        <button id="btnAddItem" type="button" class="btn solid w100">+ افزودن قلم</button>
+      </details>
+
+      <details class="group" open>
+        <summary>مبالغ و توضیحات</summary>
+        <div class="fields two">
+          <label class="f"><span>تخفیفات (ریال)</span><input id="f-discount" type="number" min="0" step="1000"></label>
+          <label class="f"><span>مانده کل حساب (ریال)</span><input id="f-balance" type="number" min="0" step="1000"></label>
+          <div class="totals span2">
+            <div><span>جمع اقلام:</span><b id="t-sum">۰</b></div>
+            <div><span>قابل پرداخت:</span><b id="t-payable">۰</b></div>
+            <div class="words"><span>به حروف:</span><b id="t-words">—</b></div>
+          </div>
+          <label class="f span2"><span>توضیحات فاکتور</span><textarea id="f-notes" rows="3"></textarea></label>
+          <div class="f span2"><span>بندهای استاندارد</span><div id="bulletsEditor" class="bullets"></div></div>
+          <label class="f span2"><span>متن پذیرش (کنار امضای خریدار)</span><input id="f-acceptText" type="text"></label>
+        </div>
+      </details>
+
+      <div class="pane-foot">
+        <button id="btnReset" type="button" class="btn ghost">بازنشانی به نمونه</button>
+        <span class="autosave">ذخیره‌ی خودکار فعال است</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ ستون پیش‌نمایش ============ -->
+  <main id="previewPane">
+    <div class="toolbar">
+      <div class="tb-group">
+        <span class="tb-label">پیش‌نمایش چاپ</span>
+        <span class="zoom">بزرگ‌نمایی
+          <button id="zOut" type="button" class="zbtn">−</button>
+          <b id="zVal">۱۰۰٪</b>
+          <button id="zIn" type="button" class="zbtn">+</button>
+        </span>
+      </div>
+      <div class="tb-actions">
+        <button id="btnPdf" type="button" class="btn ghost">ذخیره PDF</button>
+        <button id="btnPrintDialog" type="button" class="btn ghost">چاپ با تنظیمات…</button>
+        <button id="btnPrint" type="button" class="btn solid">چاپ فاکتور</button>
+      </div>
+    </div>
+    <div id="previewScroll">
+      <div id="paperWrap">
+        <iframe id="preview" title="پیش‌نمایش فاکتور"></iframe>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>

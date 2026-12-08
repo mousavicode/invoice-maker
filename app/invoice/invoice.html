@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-zcode-design>
+<head>
+<meta charset="UTF-8">
+<title>فاکتور فروش</title>
+<style>
+  /* ---- فونت محلی (آفلاین) ---- */
+  @font-face {
+    font-family: "Vazirmatn";
+    src: url("../vendor/vazirmatn-var.woff2") format("woff2-variations");
+    font-weight: 100 900;
+    font-display: block;
+  }
+
+  :root {
+    --band: #a7d4e1;           /* آبی کم‌رنگ ردیف‌های عنوان جدول */
+    --line: #000;
+    --frame: 1px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: #fff;
+    font-family: "Vazirmatn", Tahoma, sans-serif;
+    color: #000;
+  }
+
+  /* ---- صفحه چاپ A4 افقی؛ فرم تمام‌عرض صفحه ---- */
+  .sheet {
+    width: 279mm;
+    margin: 0 auto;
+    padding-top: 2mm;
+  }
+
+  .frame {
+    border: var(--frame) solid var(--line);
+    min-height: 131mm;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* =============== سربرگ =============== */
+  .head {
+    display: grid;
+    /* RTL: ستون اول سمت راست است — لوگو راست، عنوان وسط، بارکد چپ */
+    grid-template-columns: 46mm 1fr 66mm;
+    border-bottom: 0.5mm solid var(--line);
+    min-height: 31mm;
+  }
+  .h-right { display: flex; align-items: center; justify-content: center; padding: 1mm 0; order: 1; }
+  .h-center { text-align: center; padding-top: 2.5mm; order: 2; }
+  .h-left  { padding: 1.5mm 1mm 1mm 2mm; font-size: 8pt; order: 3; }
+  .h-left .row { display: flex; align-items: center; height: 5.6mm; }
+  .h-left .row .lbl { white-space: nowrap; }
+  .h-left .row .val { flex: 1; text-align: right; padding-left: 2mm; white-space: nowrap; }
+  .h-left svg.barcode { width: 25mm; height: 4.5mm; margin-right: 1mm; }
+  .h-center .title   { font-size: 12.5pt; font-weight: 800; letter-spacing: 0.2mm; }
+  .h-center .subtitle{ font-size: 12.5pt; font-weight: 800; margin-top: 3.2mm; }
+  .h-center .phone   { font-size: 8.5pt; font-weight: 600; margin-top: 3.8mm; }
+  .h-right img { max-width: 42mm; max-height: 26mm; object-fit: contain; }
+
+  /* =============== بخش خریدار =============== */
+  .buyer {
+    display: grid;
+    /* RTL: ستون اول (راست) = نام/تلفن/آدرس، دوم = کدها، سوم (چپ) = کد ملی/معرف/کارشناس */
+    grid-template-columns: 1fr 46mm 63mm;
+    border-bottom: var(--frame) solid var(--line);
+    font-size: 8pt;
+    padding: 1.2mm 1.5mm;
+    row-gap: 0;
+    min-height: 16.5mm;
+  }
+  .buyer .b { display: flex; align-items: center; gap: 1mm; height: 5.4mm; white-space: nowrap; overflow: hidden; }
+  .buyer .b.grow { white-space: normal; }
+
+  /* =============== جدول اقلام =============== */
+  table.items { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8pt; }
+  .items th, .items td { border: var(--frame) solid var(--line); text-align: center; vertical-align: middle; padding: 0.6mm 0.8mm; }
+  .items thead th { background: var(--band); font-weight: 700; height: 5mm; }
+  .items thead th .pct { font-size: 6.5pt; }
+  .items tbody td.name { font-weight: 600; font-size: 8.5pt; line-height: 1.5; }
+  .items tbody td.num  { font-weight: 600; }
+  .col-row   { width: 8mm; }
+  .col-code  { width: 16mm; }
+  .col-src   { width: 17mm; }
+  .col-qty   { width: 9mm; }
+  .col-unit  { width: 12mm; }
+  .col-price { width: 26mm; }
+  .col-tax   { width: 12mm; }
+  .col-total { width: 90mm; }
+  /* نام کالا بقیه‌ی عرض */
+
+  /* ردیف جمع اقلام */
+  .items tr.sumrow td { height: 5.4mm; }
+
+  /* =============== ناحیه پایین: ادامه‌ی خود جدول =============== */
+  /* جمع اقلام + جعبه مبالغ به‌صورت tfoot داخل جدول — مرزها مشترک و همیشه هم‌تراز */
+  .bottomTable { border-collapse: collapse; table-layout: fixed; width: 100%; font-size: 8pt; }
+  .bottomTable td { border: var(--frame) solid var(--line); padding: 0; vertical-align: middle; text-align: center; }
+  .bottomTable tr:first-child td { border-top: none; }
+  .bottomTable td.sumname { text-align: center; font-weight: 600; font-size: 8.5pt; height: 7.5mm; }
+  .bottomTable td[data-f="totalQty"] { font-weight: 600; }
+  .bottomTable td.moneycell { height: 7.5mm; padding: 0; }
+  .bottomTable td.notecell { padding: 0.5mm 2mm 1mm; font-size: 7.5pt; }
+  .bottomTable td.notecell .notewrap { display: flex; flex-direction: column; height: 100%; }
+  .bottomTable td.moneycell .m { height: 100%; display: flex; align-items: center; font-size: 8.5pt; }
+  .bottomTable td.moneycell .m .lbl { flex: 1; text-align: center; white-space: nowrap; font-weight: 600; }
+  .bottomTable td.moneycell .m .val {
+    width: 34mm; text-align: center;
+    border-right: var(--frame) solid var(--line);
+    font-weight: 700;
+    align-self: stretch; display: flex; align-items: center; justify-content: center;
+  }
+  .bottomTable td.moneycell .m.payable { background: var(--band); }
+  .bottomTable td.moneycell .m.words {
+    height: auto; min-height: 7.5mm;
+    padding: 1.2mm 2mm;
+    font-size: 7pt; line-height: 1.7; text-align: right;
+    display: block;
+  }
+  .bottomTable td.moneycell .m.words b { font-weight: 700; }
+
+
+
+  .notes { padding-top: 1mm; line-height: 2.1; }
+  .notes .note-line { white-space: nowrap; overflow: hidden; }
+
+  .signrow {
+    display: grid; grid-template-columns: 66mm 1fr 56mm;
+    margin-top: auto;
+    padding-bottom: 1mm;
+    font-size: 8.5pt;
+    min-height: 11mm;
+    align-items: end;
+  }
+  .signrow .s { display: flex; align-items: flex-start; gap: 1mm; }
+  .signrow .s.mid { justify-content: center; }
+  .signrow .s .cap { font-weight: 700; white-space: nowrap; }
+  .signrow .sign-buyer { display: flex; align-items: flex-start; gap: 1.5mm; font-size: 6.8pt; }
+  .signrow .sign-buyer .cap { font-size: 8.5pt; font-weight: 700; white-space: nowrap; }
+
+  /* =============== چاپ =============== */
+  @page { size: A4 landscape; margin: 9mm; }
+  @media print {
+    .sheet { width: auto; padding: 0; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="frame">
+
+    <!-- ============ سربرگ ============ -->
+    <header class="head">
+      <div class="h-right">
+        <img src="assets/logo.png" alt="لوگو" id="logo">
+      </div>
+      <div class="h-center">
+        <div class="title" data-f="title">لوازم خانه و آشپزخانه</div>
+        <div class="subtitle" data-f="docTitle">فاکتور فروش</div>
+        <div class="phone">تلفن: <span data-f="phones">۳۴۴۴۸۱۹۳۵-۳۴۴۴۷۸۱۱۹-۳۴۴۴۷۸۱۰۷</span></div>
+      </div>
+      <div class="h-left">
+        <div class="row">
+          <span class="lbl">بارکد دیجیتال:</span>
+          <svg class="barcode" id="barcode"></svg>
+        </div>
+        <div class="row"><span class="lbl">سریال فاکتور:</span><span class="val" data-f="serial">۱۰۲۶۵۰۱۰</span></div>
+        <div class="row"><span class="lbl">تاریخ:</span><span class="val" data-f="date">۱۴۰۵/۰۹/۱۴</span></div>
+        <div class="row"><span class="lbl">کاربر ثبت کننده:</span><span class="val" data-f="user">زینب ظاهری عیده وند</span></div>
+        <div class="row"><span class="lbl">کدحسابداری:</span><span class="val" data-f="accountingCode">۱۰۶۴۵۰</span></div>
+        <div class="row"><span class="lbl">شماره درخواست/سفارش:</span><span class="val" data-f="orderNo">&nbsp;</span></div>
+      </div>
+    </header>
+
+    <!-- ============ اطلاعات خریدار ============ -->
+    <section class="buyer">
+      <div class="b grow" style="grid-column:1;grid-row:1"><span>نام طرف حساب:</span><span data-f="customerName">خانم نسرت کیانپور راکی</span></div>
+      <div class="b" style="grid-column:2;grid-row:1"><span>کد مشتری:</span><span data-f="customerCode">۳۰۰۱۰۵۹۲</span></div>
+      <div class="b" style="grid-column:3;grid-row:1"><span>کد ملی:</span><span data-f="nationalId">۱۸۴۱۴۶۲۲۹۱۸</span></div>
+      <div class="b grow" style="grid-column:1;grid-row:2"><span>تلفن همراه:</span><span data-f="customerPhone">۰۹۳۲۸۸۴۴۰۶۷۵</span></div>
+      <div class="b" style="grid-column:2;grid-row:2"><span>گروه مشتری:</span><span data-f="customerGroup">پنل (مکت الکترونیک)</span></div>
+      <div class="b" style="grid-column:3;grid-row:2"><span>نام معرف:</span><span data-f="referrerName">&nbsp;</span></div>
+      <div class="b grow" style="grid-column:1 / span 2;grid-row:3"><span>آدرس:</span><span data-f="customerAddress">کوی ملت خ۲۰ایبال فوقی اول پ۳ ساختمان گلدلا</span></div>
+      <div class="b grow" style="grid-column:3;grid-row:3"><span>کارشناس /شعبه:</span><span data-f="agent">ابراهیم سعدونی - پیراسته</span></div>
+    </section>
+
+    <!-- ============ جدول اقلام ============ -->
+    <table class="items">
+      <colgroup>
+        <col class="col-row"><col class="col-code"><col><col class="col-src">
+        <col class="col-qty"><col class="col-unit"><col class="col-price"><col class="col-tax"><col class="col-total">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>ردیف</th><th>کد کالا</th><th>نام کالا</th><th>از محل</th>
+          <th>تعداد</th><th>واحد</th><th>مبلغ فی</th><th><span class="pct">(ت)%</span></th><th>مبلغ کل (ریال)</th>
+        </tr>
+      </thead>
+      <tbody id="itemsBody"><!-- ردیف‌ها با جاوااسکریپت --></tbody>
+    </table>
+
+    <!-- ============ پایین: ادامه‌ی جدول (جمع اقلام + مبالغ + توضیحات) ============ -->
+    <table class="bottomTable">
+      <colgroup>
+        <col class="col-row"><col class="col-code"><col><col class="col-src">
+        <col class="col-qty"><col class="col-unit"><col class="col-price"><col class="col-tax"><col class="col-total">
+      </colgroup>
+      <tbody>
+        <tr>
+          <td colspan="3" class="sumname">جمع اقلام</td>
+          <td></td>
+          <td data-f="totalQty">۱</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="moneycell"><div class="m"><span class="lbl">تخفیفات</span><span class="val" data-f="discount">0</span></div></td>
+        </tr>
+        <tr>
+          <td colspan="8" rowspan="3" class="notecell">
+            <div class="notewrap">
+            <div class="notes">
+              <div class="note-line">توضیحات: <span data-f="notes"></span></div>
+              <div id="bullets"></div>
+            </div>
+            <div class="signrow">
+              <div class="s"><span class="cap">حسابداری :</span></div>
+              <div class="s mid"><span class="cap">واحد فروش :</span></div>
+              <div class="sign-buyer">
+                <span data-f="acceptText">امضاء فاکتور توسط خریدار به منزله پذیرش شرایط فوق میباشد .</span>
+                <span class="cap">امضاء خریدار :</span>
+              </div>
+            </div>
+            </div>
+          </td>
+          <td class="moneycell"><div class="m payable"><span class="lbl">جمع مبلغ قابل پرداخت</span><span class="val" data-f="payable">۳۱۰.۸۰۰.۰۰۰</span></div></td>
+        </tr>
+        <tr>
+          <td class="moneycell"><div class="m"><span class="lbl">مانده کل حساب</span><span class="val" data-f="balance">0</span></div></td>
+        </tr>
+        <tr>
+          <td class="moneycell"><div class="m words"><span><b>مبلغ به حروف:</b> <span data-f="payableWords"></span></span></div></td>
+        </tr>
+      </tbody>
+    </table>
+
+  </div>
+</div>
+
+<script src="../vendor/JsBarcode.all.min.js"></script>
+<script>
+"use strict";
+
+/* ---------- اعداد فارسی ---------- */
+const FA = "۰۱۲۳۴۵۶۷۸۹";
+const faDigits = s => String(s).replace(/[0-9]/g, d => FA[+d]);
+const enDigits = s => String(s).replace(/[۰-۹]/g, d => FA.indexOf(d));
+
+/* ---------- مبلغ به حروف (ریال) ---------- */
+function numToFaWords(n) {
+  n = Math.round(Math.abs(+n || 0));
+  if (n === 0) return "صفر";
+  const y = ["", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه"];
+  const teen = ["ده", "سیزده", "چهارده", "پانزده", "شانزده", "هفده", "هجده", "نوزده"];
+  const ten = ["", "", "بیست", "سی", "چهل", "پنجاه", "شصت", "هفتاد", "هشتاد", "نود"];
+  const hund = ["", "صد", "دویست", "سیصد", "چهارصد", "پانصد", "ششصد", "هفتصد", "هشتصد", "نهصد"];
+  const scale = ["", " هزار", " میلیون", " میلیارد", " تریلیون"];
+  function three(x) {
+    const parts = [];
+    const h = Math.floor(x / 100), r = x % 100;
+    if (h) parts.push(hund[h]);
+    if (r >= 10 && r < 20) parts.push(teen[r - 10]);
+    else {
+      const t = Math.floor(r / 10), o = r % 10;
+      if (t) parts.push(ten[t]);
+      if (o) parts.push(y[o]);
+    }
+    return parts.join(" و ");
+  }
+  const chunks = [];
+  let i = 0;
+  while (n) { chunks.push(n % 1000); n = Math.floor(n / 1000); i++; }
+  const words = [];
+  for (let k = chunks.length - 1; k >= 0; k--) {
+    if (chunks[k]) words.push(three(chunks[k]) + scale[k]);
+  }
+  return words.join(" و ");
+}
+
+/* ---------- قالب پیش‌فرض (داده‌ی نمونه‌ی فاکتور اصلی) ---------- */
+const DEFAULTS = {
+  title: "لوازم خانه و آشپزخانه",
+  docTitle: "فاکتور فروش",
+  phones: "۳۴۴۴۸۱۹۳۵-۳۴۴۴۷۸۱۱۹-۳۴۴۴۷۸۱۰۷",
+  logoData: null,
+  serial: "10265010",
+  date: "1405/09/14",
+  user: "زینب ظاهری عیده وند",
+  accountingCode: "106450",
+  orderNo: "",
+  customerName: "خانم نسرت کیانپور راکی",
+  customerPhone: "093288440675",
+  customerAddress: "کوی ملت خ۲۰ایبال فوقی اول پ۳ ساختمان گلدلا",
+  customerCode: "30010592",
+  customerGroup: "پنل (مکت الکترونیک)",
+  nationalId: "18414622918",
+  referrerName: "",
+  agent: "ابراهیم سعدونی - پیراسته",
+  items: [
+    { code: "108871", name: "دانتری جاربرقی ۲۴۰۰ وات ۷۰۷ نوک ماداک- نقره ای", src: "شعبه اقبال", qty: 1, unit: "دستگاه", price: 310800000, tax: 0 }
+  ],
+  discount: 0,
+  balance: 0,
+  notes: "بنگل (مکت الکترونیک)- اقساط ۱۲ ماهه- مبلغ هر قسط ۲۵/۲۲۴/۰۰۰ ریال- مبلغ کل بدهی ۴۲۲/۶۸۸/۰۰۰ ریال",
+  bullets: [
+    "هزینه حمل به عهده خریدار میباشد.",
+    "شرایط گارانتی و خدمات برابر شرایط و مقررات شرکت سازنده میباشد.",
+    "کالا تا پایان تحویل حساب کلی به رسمی شناخته شده و متعاقباً دریافت میگردد.",
+    "بهره‌مندی از مزایای گارانتی مستلزم دریافت کارت گارانتی از طرف شرکت سازنده میباشد."
+  ],
+  acceptText: "امضاء فاکتور توسط خریدار به منزله پذیرش شرایط فوق میباشد .",
+  showBullets: [true, true, true, true]
+};
+
+/* ---------- محاسبات ---------- */
+function totals(d) {
+  const sum = (d.items || []).reduce((a, it) => a + ((+it.qty || 0) * (+it.price || 0)), 0);
+  const disc = +d.discount || 0;
+  return { sum, payable: sum - disc, totalQty: (d.items || []).reduce((a, it) => a + (+it.qty || 0), 0) };
+}
+const moneyFmt = n => faDigits(String(Math.round(Math.abs(+n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, "."));
+
+/* ---------- رندر ---------- */
+function render(d) {
+  const t = totals(d);
+  document.querySelectorAll("[data-f]").forEach(el => {
+    const k = el.dataset.f;
+    let v = d[k];
+    if (k === "discount" || k === "balance") v = v ? moneyFmt(v) : "0";
+    if (k === "payable") v = moneyFmt(t.payable);
+    if (k === "totalQty") v = faDigits(t.totalQty);
+    if (k === "payableWords") { el.textContent = numToFaWords(t.payable); return; }
+    el.textContent = (v === "" || v == null) ? "\u00A0" : (typeof v === "number" ? faDigits(v) : v);
+  });
+
+  /* اقلام */
+  const body = document.getElementById("itemsBody");
+  body.innerHTML = "";
+  (d.items || []).forEach((it, idx) => {
+    const total = (+it.qty || 0) * (+it.price || 0);
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      `<td>${faDigits(idx + 1)}</td>` +
+      `<td>${faDigits(it.code || "")}</td>` +
+      `<td class="name">${escapeHtml(it.name || "")}</td>` +
+      `<td>${escapeHtml(it.src || "")}</td>` +
+      `<td class="num">${faDigits(it.qty ?? "")}</td>` +
+      `<td>${escapeHtml(it.unit || "")}</td>` +
+      `<td class="num">${moneyFmt(it.price)}</td>` +
+      `<td>${faDigits(it.tax || 0)}</td>` +
+      `<td class="num">${moneyFmt(total)}</td>`;
+    body.appendChild(tr);
+  });
+  /* ردیف‌های خالی برای هم‌شکل ماندن فرم */
+  const blanks = Math.max(0, 1 - (d.items || []).length);
+  for (let i = 0; i < blanks; i++) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>`;
+    tr.style.height = "8mm";
+    body.appendChild(tr);
+  }
+
+  /* بندهای استاندارد */
+  const bl = document.getElementById("bullets");
+  bl.innerHTML = "";
+  (d.bullets || []).forEach((b, i) => {
+    if (d.showBullets && d.showBullets[i] === false) return;
+    const div = document.createElement("div");
+    div.className = "note-line";
+    div.textContent = "- " + b;
+    bl.appendChild(div);
+  });
+
+  /* بارکد: سریال + تاریخ */
+  try {
+    JsBarcode("#barcode", `${enDigits(d.serial || "")}-${enDigits(d.date || "")}`, {
+      format: "CODE128B", displayValue: false, margin: 0, height: 17, width: 1
+    });
+  } catch (e) { document.getElementById("barcode").innerHTML = ""; }
+
+  document.title = d.docTitle + " " + faDigits(d.serial || "");
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* ---------- دریافت داده (از اپ یا اجرای مستقل) ---------- */
+function applyData(d) { render(Object.assign({}, DEFAULTS, d || {})); }
+
+window.addEventListener("message", ev => {
+  if (ev.data && ev.data.type === "set-invoice") applyData(ev.data.data);
+});
+
+(function boot() {
+  if (location.hash.length > 1) {
+    try { applyData(JSON.parse(decodeURIComponent(location.hash.slice(1)))); return; } catch (e) {}
+  }
+  applyData(null); /* داده‌ی نمونه */
+})();
+</script>
+</body>
+</html>

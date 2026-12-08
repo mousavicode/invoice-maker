@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Build outputs (Electron installers / executables)
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db

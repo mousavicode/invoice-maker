@@ -1,0 +1,62 @@
+{
+  "name": "factor-saz",
+  "version": "1.0.0",
+  "description": "فاکتور ساز — تولید و چاپ فاکتور فروش",
+  "main": "main.js",
+  "author": "Sazgar",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.sazgar.factor",
+    "productName": "فاکتور ساز",
+    "directories": {
+      "output": "../dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "invoice/**/*",
+      "vendor/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "فاکتور ساز",
+      "artifactName": "فاکتور-ساز-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "فاکتور-ساز-Portable-${version}.${ext}"
+    },
+    "afterPack": "build/afterPack.cjs"
+  },
+  "compression": "normal"
+}
